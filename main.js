@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { ASTRAS, LEVEL1_WAVES, PLAYER_CFG, RAVANA_CFG, STORAGE_BEST_KEY } from './config.js';
-import { SoundEngine } from './audio/sound.js';
-import { World3D } from './scene/world3d.js';
-import { createEnemyModel, createHeroModel, createRavanaModel } from './scene/models3d.js';
+import { SoundEngine } from './sound.js';
+import { World3D } from './world3d.js';
+import { createEnemyModel, createHeroModel, createRavanaModel } from './models3d.js';
 
 class Ayodhya3DGame {
   constructor() {
