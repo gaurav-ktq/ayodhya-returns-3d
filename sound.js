@@ -1,4 +1,4 @@
-import { STORAGE_MUTE_KEY } from '../config.js';
+import { STORAGE_MUTE_KEY } from './config.js';
 
 /**
  * Studio-layered procedural Web Audio engine for AYODHYA RETURNS.
