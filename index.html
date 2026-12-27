@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AYODHYA RETURNS — 3D Ramayan Action</title>
+  <meta name="description" content="A 3D WebGL Ramayan action-archery game set on the stone bridge of Lanka. Clear the Rakshasa siege and confront ten-headed Ravana to bring Diwali light back to Ayodhya." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-shell">
+    <div id="canvas-container" aria-label="3D Battlefield"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- Crisp Minimalist Aiming Crosshair -->
+    <div id="reticle" class="reticle hidden" aria-hidden="true">
+      <div class="reticle-ring" id="reticle-ring"></div>
+      <div class="reticle-dot"></div>
+    </div>
+
+    <!-- Minimalist AAA HUD (Zero emojis, clean hairline bars) -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="vitals">
+          <div class="bar-row">
+            <span class="bar-lbl">VITALITY</span>
+            <span class="bar-val" id="hud-hp-text">100</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill hp-fill" id="hud-hp-fill"></div></div>
+
+          <div class="bar-row sub-row">
+            <span class="bar-lbl">FOCUS</span>
+            <span class="bar-val" id="hud-tapas-text">45%</span>
+          </div>
+          <div class="bar-track thin"><div class="bar-fill tapas-fill" id="hud-tapas-fill"></div></div>
+        </div>
+
+        <div class="meta-readout">
+          <span class="meta-item"><small>SCORE</small> <strong id="hud-score">0</strong></span>
+          <span class="meta-item hidden" id="hud-combo-wrap"><small>STREAK</small> <strong id="hud-combo">×2</strong></span>
+          <span class="meta-item"><small>LAMPS</small> <strong id="hud-diyas">2</strong></span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="level-tag" id="hud-level-badge">ACT I — LANKA BRIDGE</div>
+        <div class="wave-tag" id="hud-wave-sub">Wave 1 / 3</div>
+
+        <div class="boss-hud hidden" id="boss-hud">
+          <div class="boss-header">
+            <span class="boss-name">RAVANA, KING OF LANKA</span>
+            <span class="boss-phase" id="boss-phase">10 / 10 HEADS</span>
+          </div>
+          <div class="boss-track"><div class="boss-fill" id="boss-bar-fill"></div></div>
+          <div class="ravana-heads" id="ravana-heads"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          <span id="mute-icon">SFX ON</span>
+        </button>
+        <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)" aria-label="Pause">
+          <span>PAUSE</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Minimalist Weapon / Astra Selector -->
+    <div id="astra-bar" class="astra-bar hidden">
+      <button class="astra-slot active" data-astra="0" type="button">
+        <span class="slot-key">1</span>
+        <svg class="slot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19L19 5M13 5h6v6"/></svg>
+        <span class="slot-name">Surya</span>
+      </button>
+      <button class="astra-slot" data-astra="1" type="button">
+        <span class="slot-key">2</span>
+        <svg class="slot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 0-5 1-7z"/></svg>
+        <span class="slot-name">Agni</span>
+      </button>
+      <button class="astra-slot" data-astra="2" type="button">
+        <span class="slot-key">3</span>
+        <svg class="slot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h11a2 2 0 1 0-2-2M3 12h15a2 2 0 1 1-2 2M5 16h8"/></svg>
+        <span class="slot-name">Vayu</span>
+      </button>
+      <button class="astra-slot ult-slot" data-astra="3" id="slot-brahma" type="button">
+        <span class="slot-key">Q</span>
+        <svg class="slot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8"/></svg>
+        <span class="slot-name">Brahma</span>
+      </button>
+    </div>
+
+    <!-- Subtle Center Notification -->
+    <div id="callout" class="callout hidden" aria-live="polite">
+      <div class="callout-eyebrow" id="callout-eyebrow">ACT I</div>
+      <div class="callout-title" id="callout-title">SIEGE OF LANKA</div>
+      <div class="callout-sub" id="callout-sub">Clear 3 waves to face Ravana</div>
+    </div>
+
+    <!-- Grounded, Confident Left-Aligned Title Screen -->
+    <div id="overlay-menu" class="overlay menu-overlay">
+      <div class="title-panel">
+        <div class="kicker">RAMAYAN • DIWALI EDITION</div>
+        <h1 class="main-title">AYODHYA<br/>RETURNS</h1>
+        <p class="lead">
+          Cross the stone bridge of Lanka, survive the Rakshasa siege, and extinguish Ravana's ten crowns to light the lamps of Ayodhya.
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn-primary" type="button">Start Act I</button>
+        </div>
+
+        <div class="key-legend">
+          <span><b>WASD</b> Move</span>
+          <span><b>Hold Click</b> Draw Bow</span>
+          <span><b>1–3 / Q</b> Arrows</span>
+          <span><b>Shift / R-Click</b> Dodge</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Act II Transition Screen -->
+    <div id="overlay-story" class="overlay modal-overlay hidden">
+      <div class="modal-box">
+        <div class="kicker" id="story-eyebrow">ACT I CLEARED</div>
+        <h2 class="modal-heading" id="story-title">THE TEN-HEADED KING</h2>
+        <p class="modal-copy" id="story-text">
+          The vanguard is broken. Ravana descends upon the bridge in his war chariot. Shoot incoming fireballs mid-air to build Focus, dodge sweeping barrages, and unleash Brahmastra when charged.
+        </p>
+        <button id="btn-story-go" class="btn-primary" type="button">Confront Ravana</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay modal-overlay hidden">
+      <div class="modal-box">
+        <div class="kicker">PAUSED</div>
+        <h2 class="modal-heading">INTERMISSION</h2>
+        <div class="modal-stack">
+          <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+          <button id="btn-restart" class="btn-secondary" type="button">Restart Act</button>
+          <button id="btn-menu" class="btn-ghost" type="button">Title Screen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Defeat Overlay -->
+    <div id="overlay-end" class="overlay modal-overlay hidden">
+      <div class="modal-box">
+        <div class="kicker" id="end-badge">DIWALI — LIGHT RESTORED</div>
+        <h2 class="modal-heading" id="end-title">AYODHYA ILLUMINATED</h2>
+        <p class="modal-copy" id="end-sub">
+          Ravana has fallen. Every lamp along the bridge burns bright as night gives way to Diwali.
+        </p>
+        <div class="summary-grid">
+          <div><small>SCORE</small><strong id="end-score">0</strong></div>
+          <div><small>LAMPS</small><strong id="end-diyas">0</strong></div>
+          <div><small>PARRIES</small><strong id="end-parries">0</strong></div>
+          <div><small>BEST</small><strong id="end-best">0</strong></div>
+        </div>
+        <div class="modal-stack">
+          <button id="btn-end-replay" class="btn-primary" type="button">Play Again</button>
+          <button id="btn-end-menu" class="btn-ghost" type="button">Title Screen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
